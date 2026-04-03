@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ドバイ不動産インテリジェンス ダッシュボード</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+    background: #f4f6fa;
+    color: #1a2035;
+    min-height: 100vh;
+    font-size: 16px;
+  }
+
+  /* ヘッダー */
+  header {
+    background: linear-gradient(135deg, #1a2e4e 0%, #2a4a7a 100%);
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #c9a227, #f0d060);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  .logo-text {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+
+  .logo-sub {
+    font-size: 13px;
+    color: #a8c4e8;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .update-time {
+    font-size: 14px;
+    color: #a8c4e8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    background: #4ade80;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* KPIバー */
+  .kpi-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    background: #fff;
+    border-bottom: 2px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .kpi-item {
+    background: #fff;
+    padding: 24px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-right: 1px solid #e2e8f0;
+  }
+
+  .kpi-item:last-child { border-right: none; }
+
+  .kpi-label {
+    font-size: 13px;
+    color: #6b7a99;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .kpi-value {
+    font-size: 32px;
+    font-weight: 800;
+    color: #1a2035;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .kpi-change {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  .up { color: #16a34a; }
+  .down { color: #dc2626; }
+  .warn { color: #d97706; }
+
+  /* アラートバナー */
+  .alert-banner {
+    background: linear-gradient(90deg, #fffbeb, #fef3c7, #fffbeb);
+    border-top: 3px solid #f59e0b;
+    border-bottom: 1px solid #fde68a;
+    padding: 14px 40px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 15px;
+  }
+
+  .alert-badge {
+    background: #f59e0b;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 4px;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .alert-text {
+    color: #92400e;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  /* メインレイアウト */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 28px;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px 28px;
+  }
+
+  /* セクションタイトル */
+  .section-title {
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #4a5a80;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: #e2e8f0;
+  }
+
+  /* ニュースカード */
+  .news-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .news-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 22px 24px;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .news-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    border-radius: 5px 0 0 5px;
+  }
+
+  .news-card.bearish::before { background: #dc2626; }
+  .news-card.bullish::before { background: #16a34a; }
+  .news-card.neutral::before { background: #2563eb; }
+  .news-card.warning::before { background: #d97706; }
+
+  .news-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 4px 16px rgba(37,99,235,0.1);
+    transform: translateX(3px);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .tag-source { background: #dbeafe; color: #1d4ed8; }
+  .tag-bearish { background: #fee2e2; color: #dc2626; }
+  .tag-bullish { background: #dcfce7; color: #16a34a; }
+  .tag-neutral { background: #dbeafe; color: #2563eb; }
+  .tag-warning { background: #fef3c7; color: #d97706; }
+
+  .card-time {
+    font-size: 13px;
+    color: #94a3b8;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .card-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1a2035;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .card-summary {
+    font-size: 15px;
+    color: #4a5a80;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .impact-badge {
+    font-size: 13px;
+    color: #6b7a99;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  .area-tag {
+    font-size: 13px;
+    color: #1d4ed8;
+    background: #eff6ff;
+    padding: 4px 12px;
+    border-radius: 5px;
+    border: 1px solid #bfdbfe;
+    font-weight: 600;
+  }
+
+  /* サイドバー */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* 市場センチメントゲージ */
+  .sentiment-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .gauge-container {
+    display: flex;
+    justify-content: center;
+    margin: 18px 0 8px;
+  }
+
+  .gauge {
+    position: relative;
+    width: 180px;
+    height: 90px;
+  }
+
+  .gauge svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .gauge-label {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 800;
+    color: #d97706;
+    margin-top: 2px;
+  }
+
+  .gauge-sub {
+    text-align: center;
+    font-size: 14px;
+    color: #6b7a99;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  /* エリア別ヒートマップ */
+  .heatmap-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .heatmap-item {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #e2e8f0;
+  }
+
+  .heatmap-area {
+    font-size: 13px;
+    color: #374151;
+    font-weight: 600;
+  }
+
+  .heatmap-change {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .pos { color: #16a34a; }
+  .neg { color: #dc2626; }
+
+  /* リスクモニター */
+  .risk-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .risk-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+  }
+
+  .risk-item:last-child { border-bottom: none; }
+
+  .risk-name { color: #374151; font-weight: 600; }
+
+  .risk-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 140px;
+  }
+
+  .risk-bar {
+    flex: 1;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .risk-fill {
+    height: 100%;
+    border-radius: 3px;
+  }
+
+  .risk-fill.high { background: #dc2626; }
+  .risk-fill.med { background: #d97706; }
+  .risk-fill.low { background: #16a34a; }
+
+  .risk-pct {
+    font-size: 13px;
+    color: #6b7a99;
+    min-width: 32px;
+    text-align: right;
+    font-weight: 700;
+  }
+
+  /* ソース信頼度 */
+  .source-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .source-list {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .source-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  .source-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .source-name { color: #374151; flex: 1; font-weight: 600; }
+
+  .source-type {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: #2563eb;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    font-weight: 600;
+  }
+
+  /* フッター */
+  footer {
+    text-align: center;
+    padding: 28px;
+    color: #94a3b8;
+    font-size: 13px;
+    border-top: 2px solid #e2e8f0;
+    background: #fff;
+    letter-spacing: 0.3px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏙</div>
+    <div>
+      <div class="logo-text">Dubai RE Intelligence</div>
+      <div class="logo-sub">ドバイ不動産 インテリジェンスダッシュボード</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="update-time">
+      <div class="live-dot"></div>
+      最終更新: 2026年4月3日 15:40 JST
+    </div>
+  </div>
+</header>
+
+<!-- KPIバー -->
+<div class="kpi-bar">
+  <div class="kpi-item">
+    <div class="kpi-label">週間取引額</div>
+    <div class="kpi-value">$2.9B</div>
+    <div class="kpi-change down">▼ -8.2% 前週比</div>
+  </div>
+  <div class="kpi-item">
+    <div class="kpi-label">ラマダン期間取引額（累計）</div>
+    <div class="kpi-value">$13.8B</div>
+    <div class="kpi-change up">▲ +29.7% 前年比</div>
+  </div>
+  <div class="kpi-item">
+    <div class="kpi-label">取引件数（3月前半）</div>
+    <div class="kpi-value">6,129</div>
+    <div class="kpi-change down">▼ -25% 前2週比</div>
+  </div>
+  <div class="kpi-item">
+    <div class="kpi-label">市場センチメント</div>
+    <div class="kpi-value warn">中立</div>
+    <div class="kpi-change warn">● イラン情勢: 監視継続</div>
+  </div>
+</div>
+
+<!-- アラートバナー -->
+<div class="alert-banner">
+  <div class="alert-badge">⚠ アラート</div>
+  <div class="alert-text">
+    イラン情勢緊迫化でドバイ不動産取引量が25%減少。一方ラマダン期間の累計取引は前年比+29.7%と底堅さを示す。高級物件(Jumeirah)では$9,700万取引が成立。市場は二極化の様相。
+  </div>
+</div>
+
+<!-- メインコンテンツ -->
+<div class="main">
+
+  <!-- ニュースフィード -->
+  <div>
+    <div class="section-title">本日のトップ10ニュース — 優先度順</div>
+    <div class="news-grid">
+
+      <!-- 1 -->
+      <div class="news-card bearish">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Reuters</span>
+            <span class="tag tag-bearish">📉 弱気シグナル</span>
+          </div>
+          <span class="card-time">2026年3月20日</span>
+        </div>
+        <div class="card-title">ドバイ不動産に軟化の兆し — イラン戦争でセーフヘイブン神話が崩壊</div>
+        <div class="card-summary">
+          3月前半の取引件数は6,129件と前2週比25%減。ミサイル・ドローン迎撃の都市部着弾により「中東で唯一安全な投資先」というイメージが損なわれ、海外投資家が「様子見」に転換。高級ビラやウォーターフロント物件では売値を静かに引き下げる動きも。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🔴 影響度: 高</span>
+          <span class="area-tag">Dubai全域</span>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="news-card bearish">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Reuters</span>
+            <span class="tag tag-bearish">📉 地政学リスク</span>
+          </div>
+          <span class="card-time">2026年3月5日</span>
+        </div>
+        <div class="card-title">UAE不動産セクター、イラン攻撃後に「清算」局面入り — オフショア資金依存の構造が露呈</div>
+        <div class="card-summary">
+          イランによるミサイル攻撃がGulf地域のセーフヘイブンイメージを破壊。ドバイ・アブダビ両市場がいかにアジア・欧州のオフショア資金に依存してきたかが浮き彫りに。テヘランとアブダビの外交関係断絶も加わりリスクプレミアムが急上昇。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🔴 影響度: 高</span>
+          <span class="area-tag">UAE全域</span>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="news-card bullish">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Arabian Business</span>
+            <span class="tag tag-bullish">📈 強気データ</span>
+          </div>
+          <span class="card-time">2026年3月31日（3日前）</span>
+        </div>
+        <div class="card-title">ラマダン2026のドバイ不動産が$138億に到達 — 15,196件成約、前年比+29.7%の価値成長</div>
+        <div class="card-summary">
+          地政学的不透明感があるなかでも、ラマダン期間中のドバイ不動産取引は$138億・15,196件と旺盛。需要が紛争を跳ね返す形で29.7%の価値成長を記録。ラマダン商戦の底堅さは、中長期投資家層の継続的な需要を示唆している。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🟡 影響度: 中</span>
+          <span class="area-tag">Dubai全域</span>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div class="news-card bullish">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Arabian Business</span>
+            <span class="tag tag-bullish">💰 超高額取引</span>
+          </div>
+          <span class="card-time">2026年3月31日（3日前）</span>
+        </div>
+        <div class="card-title">ドバイ不動産の週間取引$29億 — Jumeirahで$9,700万の邸宅が成約</div>
+        <div class="card-summary">
+          先週のドバイ不動産取引総額は$29億。目玉はJumeirahエリアで成立した$9,700万の邸宅取引で、超富裕層マーケットの健在ぶりを示す。週次ベースでは前週比若干の軟化が見られるものの、ラグジュアリーセグメントへの需要は衰えていない。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🟡 影響度: 中</span>
+          <span class="area-tag">Jumeirah</span>
+        </div>
+      </div>
+
+      <!-- 5 -->
+      <div class="news-card bullish">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Gulf News</span>
+            <span class="tag tag-bullish">🏗 開発・供給</span>
+          </div>
+          <span class="card-time">2026年3月29日（5日前）</span>
+        </div>
+        <div class="card-title">UAEで相次ぐメガプロジェクト — Dubai Dh5億タワー、Dubailand Dh2億案件、Sharjah Dh46億の取引</div>
+        <div class="card-summary">
+          2026年3月、UAEでは大型プロジェクト発表が相次いだ。Dubaiではアパートで4億2,200万ディルハムの単体取引が記録され、Sharjahでは$4.6Bプロジェクトへの需要が確認。建設活動の継続は不動産ブームの中期的継続を裏付ける。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🟡 影響度: 中</span>
+          <span class="area-tag">Dubai / Sharjah</span>
+        </div>
+      </div>
+
+      <!-- 6 -->
+      <div class="news-card bullish">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Arabian Business</span>
+            <span class="tag tag-bullish">🏗 大型契約</span>
+          </div>
+          <span class="card-time">2026年3月30日（4日前）</span>
+        </div>
+        <div class="card-title">Dubai Southが$5.4億のHayat高級コミュニティ建設契約を締結 — アルマクトゥーム空港隣接</div>
+        <div class="card-summary">
+          Dubai South Propertiesが、アルマクトゥーム国際空港近接の高級コミュニティ「Hayat」の建設契約（AED20億 / $5.4億）を発注。2026年Q2着工・2028年初期フェーズ完工予定。空港周辺エリアの中長期的な価値上昇が見込まれる。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🟡 影響度: 中</span>
+          <span class="area-tag">Dubai South</span>
+        </div>
+      </div>
+
+      <!-- 7 -->
+      <div class="news-card bullish">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Gulf News</span>
+            <span class="tag tag-bullish">🏆 ブランド化</span>
+          </div>
+          <span class="card-time">2026年4月1日（2日前）</span>
+        </div>
+        <div class="card-title">DubaiがUAEのブランデッド高級住宅で88%を占有 — ラグジュアリー市場での独走継続</div>
+        <div class="card-summary">
+          新レポートによるとDubaiはUAEのブランデッド高級住宅市場の88%を占め、オフプラン案件も含め旺盛な新規プロジェクト発表が続く。グローバルなラグジュアリーブランドとの提携物件は高い賃貸利回りを維持しており、超富裕層向け資産クラスとして確立されつつある。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🟢 影響度: 低〜中</span>
+          <span class="area-tag">Dubai Luxury</span>
+        </div>
+      </div>
+
+      <!-- 8 -->
+      <div class="news-card neutral">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">World Property Journal</span>
+            <span class="tag tag-neutral">📊 市場分析</span>
+          </div>
+          <span class="card-time">2026年3月26日（1週間前）</span>
+        </div>
+        <div class="card-title">イラン戦争がドバイ不動産バイヤーの信頼感を直撃 — 取引量25%減、価格は4〜5%軟化の初期兆候</div>
+        <div class="card-summary">
+          2月末〜3月22日の取引量8,059件は例年同期比で大幅減少。平均価格も4〜5%の小幅下落。ただしオフプラン高級セグメントへの打撃が最も深刻で、広範な価格崩壊には至っていない。エンドユーザーや長期志向の地域投資家からの引き合いは継続。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🔴 影響度: 高</span>
+          <span class="area-tag">Dubai全域</span>
+        </div>
+      </div>
+
+      <!-- 9 -->
+      <div class="news-card warning">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">Sherwoods Property</span>
+            <span class="tag tag-warning">📖 歴史的分析</span>
+          </div>
+          <span class="card-time">2026年3月31日（3日前）</span>
+        </div>
+        <div class="card-title">危機のたびに反発してきたドバイ不動産の歴史 — 今回も「フェーズ2（押し目）」に突入と専門家</div>
+        <div class="card-summary">
+          38年の実務経験を持つSherwoods Propertyが歴史分析を公開。アラブの春(2011)・原油安(2014〜16)・コロナ(2020)いずれも「センチメント悪化→動機ある売り手出現→キャピタル流入→回復→上昇」のパターンを踏んだ。現在はフェーズ2（値引き交渉可能な押し目）にあたると指摘。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🟡 影響度: 中（逆張り機会）</span>
+          <span class="area-tag">Dubai全域</span>
+        </div>
+      </div>
+
+      <!-- 10 -->
+      <div class="news-card neutral">
+        <div class="card-header">
+          <div class="card-meta">
+            <span class="tag tag-source">DAARK.ae（現地）</span>
+            <span class="tag tag-neutral">🇦🇪 現地情報</span>
+          </div>
+          <span class="card-time">2026年3月20日（2週間前）</span>
+        </div>
+        <div class="card-title">イラン戦争のドバイ不動産影響分析 — 短期不確実性の中でもファンダメンタルは堅固</div>
+        <div class="card-summary">
+          現地不動産アナリストによると、中東紛争は短期的な不確実性をもたらすものの、ドバイ2026のファンダメンタル（高賃貸利回り・税制優遇・インフラ整備）は依然として強固。歴史的に紛争が一段落すると、むしろ中東・アフリカの富裕層資金がドバイに集中流入する傾向があると指摘。
+        </div>
+        <div class="card-footer">
+          <span class="impact-badge">🟢 中長期でポジティブ</span>
+          <span class="area-tag">UAE全域</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- サイドバー -->
+  <div class="sidebar">
+
+    <!-- センチメントゲージ -->
+    <div class="sentiment-card">
+      <div class="section-title">市場センチメント</div>
+      <div class="gauge-container">
+        <div class="gauge">
+          <svg viewBox="0 0 200 100">
+            <path d="M 20 90 A 80 80 0 0 1 180 90" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 20 90 A 80 80 0 0 1 70 30" fill="none" stroke="#fca5a5" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 70 30 A 80 80 0 0 1 130 30" fill="none" stroke="#fde68a" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 130 30 A 80 80 0 0 1 180 90" fill="none" stroke="#86efac" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 20 90 A 80 80 0 0 1 105 12" fill="none" stroke="#d97706" stroke-width="16" stroke-linecap="round"/>
+            <line x1="100" y1="90" x2="100" y2="20" stroke="#1a2035" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="100" cy="90" r="6" fill="#1a2035"/>
+          </svg>
+        </div>
+      </div>
+      <div class="gauge-label">55 / 100</div>
+      <div class="gauge-sub">中立（弱気バイアス）</div>
+    </div>
+
+    <!-- エリア別トレンド -->
+    <div class="heatmap-card">
+      <div class="section-title">エリア別価格動向</div>
+      <div class="heatmap-grid">
+        <div class="heatmap-item">
+          <span class="heatmap-area">Palm Jumeirah</span>
+          <span class="heatmap-change neg">-3.2%</span>
+        </div>
+        <div class="heatmap-item">
+          <span class="heatmap-area">Downtown</span>
+          <span class="heatmap-change neg">-2.1%</span>
+        </div>
+        <div class="heatmap-item">
+          <span class="heatmap-area">Dubai Marina</span>
+          <span class="heatmap-change neg">-4.5%</span>
+        </div>
+        <div class="heatmap-item">
+          <span class="heatmap-area">Jumeirah</span>
+          <span class="heatmap-change pos">+1.2%</span>
+        </div>
+        <div class="heatmap-item">
+          <span class="heatmap-area">Dubai South</span>
+          <span class="heatmap-change pos">+2.8%</span>
+        </div>
+        <div class="heatmap-item">
+          <span class="heatmap-area">JVC</span>
+          <span class="heatmap-change neg">-1.0%</span>
+        </div>
+        <div class="heatmap-item">
+          <span class="heatmap-area">Business Bay</span>
+          <span class="heatmap-change neg">-3.5%</span>
+        </div>
+        <div class="heatmap-item">
+          <span class="heatmap-area">Dubai Hills</span>
+          <span class="heatmap-change pos">+0.5%</span>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:10px;text-align:right;">3月前半比 ※推計値</div>
+    </div>
+
+    <!-- リスクモニター -->
+    <div class="risk-card">
+      <div class="section-title">リスクモニター</div>
+      <div class="risk-item">
+        <span class="risk-name">イラン情勢</span>
+        <div class="risk-bar-wrap">
+          <div class="risk-bar"><div class="risk-fill high" style="width:82%"></div></div>
+          <span class="risk-pct">82%</span>
+        </div>
+      </div>
+      <div class="risk-item">
+        <span class="risk-name">金利リスク</span>
+        <div class="risk-bar-wrap">
+          <div class="risk-bar"><div class="risk-fill med" style="width:45%"></div></div>
+          <span class="risk-pct">45%</span>
+        </div>
+      </div>
+      <div class="risk-item">
+        <span class="risk-name">為替変動(AED)</span>
+        <div class="risk-bar-wrap">
+          <div class="risk-bar"><div class="risk-fill low" style="width:18%"></div></div>
+          <span class="risk-pct">18%</span>
+        </div>
+      </div>
+      <div class="risk-item">
+        <span class="risk-name">供給過剰リスク</span>
+        <div class="risk-bar-wrap">
+          <div class="risk-bar"><div class="risk-fill med" style="width:52%"></div></div>
+          <span class="risk-pct">52%</span>
+        </div>
+      </div>
+      <div class="risk-item">
+        <span class="risk-name">外国資本流出</span>
+        <div class="risk-bar-wrap">
+          <div class="risk-bar"><div class="risk-fill high" style="width:68%"></div></div>
+          <span class="risk-pct">68%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 情報ソース一覧 -->
+    <div class="source-card">
+      <div class="section-title">情報ソース（稼働中）</div>
+      <div class="source-list">
+        <div class="source-item">
+          <div class="source-dot" style="background:#2563eb"></div>
+          <span class="source-name">Reuters (Middle East)</span>
+          <span class="source-type">国際報道</span>
+        </div>
+        <div class="source-item">
+          <div class="source-dot" style="background:#16a34a"></div>
+          <span class="source-name">Arabian Business</span>
+          <span class="source-type">現地英語</span>
+        </div>
+        <div class="source-item">
+          <div class="source-dot" style="background:#16a34a"></div>
+          <span class="source-name">Gulf News</span>
+          <span class="source-type">現地英語</span>
+        </div>
+        <div class="source-item">
+          <div class="source-dot" style="background:#16a34a"></div>
+          <span class="source-name">The National (UAE)</span>
+          <span class="source-type">現地英語</span>
+        </div>
+        <div class="source-item">
+          <div class="source-dot" style="background:#d97706"></div>
+          <span class="source-name">World Property Journal</span>
+          <span class="source-type">業界専門誌</span>
+        </div>
+        <div class="source-item">
+          <div class="source-dot" style="background:#d97706"></div>
+          <span class="source-name">Sherwoods Property</span>
+          <span class="source-type">現地エージェント</span>
+        </div>
+        <div class="source-item">
+          <div class="source-dot" style="background:#dc2626"></div>
+          <span class="source-name">DAARK.ae</span>
+          <span class="source-type">現地アラビア語</span>
+        </div>
+        <div class="source-item">
+          <div class="source-dot" style="background:#94a3b8"></div>
+          <span class="source-name">Property Monitor UAE</span>
+          <span class="source-type">データプロバイダ</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  Dubai RE Intelligence — ドバイ不動産インテリジェンス v0.1 DEMO　|　
+  データソース: Reuters, Arabian Business, Gulf News, World Property Journal 他　|　
+  本資料は情報提供目的であり投資助言ではありません
+</footer>
+
+</body>
+</html>
